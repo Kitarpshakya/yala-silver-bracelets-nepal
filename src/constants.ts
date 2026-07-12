@@ -1,0 +1,11 @@
+// Business + brand constants. Edit these to point the site at your accounts.
+import type { Rate } from './types';
+
+export const IG_HANDLE = 'silverbracelet_nepal';
+export const WA_NUMBER = '9779800000000'; // country code + number, digits only
+
+export const IG_URL = `https://www.instagram.com/${IG_HANDLE}/`;
+export const WA_URL = `https://wa.me/${WA_NUMBER}`;
+
+// Used until /api/rate returns the live FENEGOSIDA rate (and if it fails).
+export const FALLBACK_RATE: Rate = { tola: 4510, tenGram: 3866.5, live: false };

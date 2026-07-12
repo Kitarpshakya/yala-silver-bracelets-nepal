@@ -1,0 +1,39 @@
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: #0d0c0a;
+  color: #ece8e1;
+  font-family: Helvetica, Arial, sans-serif;
+}
+a { color: #d8c49a; text-decoration: none; }
+a:hover { color: #ece8e1; }
+
+@keyframes sbn-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sbn-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+
+/* hover states (inline styles can't express :hover) */
+.sbn-navlink { color: #a89e8c; white-space: nowrap; }
+.sbn-navlink:hover { color: #ece8e1; }
+.sbn-btn-gold { background: #d8c49a; color: #171410 !important; }
+.sbn-btn-gold:hover { background: #e6d5af; color: #171410 !important; }
+.sbn-btn-line { border: 1px solid #3a342a; color: #ece8e1 !important; }
+.sbn-btn-line:hover { border-color: #d8c49a; color: #ece8e1 !important; }
+.sbn-btn-gold-line { border: 1px solid #3a342a; color: #d8c49a !important; }
+.sbn-btn-gold-line:hover { border-color: #d8c49a; }
+.sbn-card { transition: transform 0.25s ease; }
+.sbn-card:hover { transform: translateY(-3px); }
+.sbn-x { color: #6f6858; cursor: pointer; }
+.sbn-x:hover { color: #ece8e1; }
+.sbn-qty { color: #a89e8c; cursor: pointer; }
+.sbn-qty:hover { color: #ece8e1; }
+.sbn-dashed { border: 1px dashed #3a342a; color: #d8c49a; cursor: pointer; }
+.sbn-dashed:hover { border-color: #d8c49a; }
+.sbn-del { color: #a06a55; cursor: pointer; }
+.sbn-del:hover { color: #d88a6a; }
+.sbn-input {
+  background: #0d0c0a;
+  border: 1px solid #3a342a;
+  color: #ece8e1;
+  box-sizing: border-box;
+}
+.sbn-input:focus { border-color: #d8c49a; outline: none; }
