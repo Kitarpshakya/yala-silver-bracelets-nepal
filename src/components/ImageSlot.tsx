@@ -1,5 +1,36 @@
 import { useRef, useState } from 'react';
 
+// Downscale + re-encode a picked file to a dataURL small enough to POST.
+// Raw phone photos / scans are several MB; their base64 easily exceeds Vercel's
+// request-body limit and the upload 500s. We cap the longest side and re-encode
+// (JPEG for photos, PNG kept for transparency) so the payload stays small.
+const MAX_DIM = 1600;
+function fileToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('read failed'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('decode failed'));
+      img.onload = () => {
+        const scale = Math.min(1, MAX_DIM / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return reject(new Error('no canvas context'));
+        ctx.drawImage(img, 0, 0, w, h);
+        const outType = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+        resolve(canvas.toDataURL(outType, 0.85));
+      };
+      img.src = reader.result as string;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 // Image slot backed by shared storage. Shows `src` (a public Blob URL from the
 // catalog doc). When `editable` (admin logged in), drag-drop or click uploads
 // via /api/upload and the new URL is saved to the shared catalog.
@@ -18,14 +49,15 @@ export default function ImageSlot({ id, src, placeholder, fit = 'cover', circle 
   const [busy, setBusy] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const load = (file: File | null | undefined) => {
+  const load = async (file: File | null | undefined) => {
     if (!file || !file.type.startsWith('image/') || !onUpload) return;
-    const reader = new FileReader();
-    reader.onload = async () => {
-      setBusy(true);
-      try { await onUpload(id, reader.result as string); } finally { setBusy(false); }
-    };
-    reader.readAsDataURL(file);
+    setBusy(true);
+    try {
+      const dataUrl = await fileToDataUrl(file);
+      await onUpload(id, dataUrl);
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -34,14 +66,13 @@ export default function ImageSlot({ id, src, placeholder, fit = 'cover', circle 
       onDragOver={editable ? (e) => { e.preventDefault(); setOver(true); } : undefined}
       onDragLeave={editable ? () => setOver(false) : undefined}
       onDrop={editable ? (e) => { e.preventDefault(); setOver(false); load(e.dataTransfer.files[0]); } : undefined}
-      onClick={editable ? () => inputRef.current && inputRef.current.click() : undefined}
     >
       {src ? (
         <img src={src} alt={placeholder || ''} style={{ width: '100%', height: '100%', objectFit: fit, display: 'block' }} />
       ) : (
         <div style={{
           width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center',
-          cursor: editable ? 'pointer' : 'default',
+          cursor: 'default',
           background: 'repeating-linear-gradient(45deg,#181510,#181510 14px,#141210 14px,#141210 28px)',
           outline: over ? '1px dashed #d8c49a' : 'none', outlineOffset: -6,
         }}>
@@ -52,9 +83,12 @@ export default function ImageSlot({ id, src, placeholder, fit = 'cover', circle 
           )}
         </div>
       )}
-      {editable && src && (
-        <div style={{ position: 'absolute', right: 8, bottom: 8, fontSize: 10, letterSpacing: '0.1em', background: 'rgba(13,12,10,0.85)', color: '#d8c49a', border: '1px solid #3a342a', padding: '4px 8px', cursor: 'pointer' }}>
-          {busy ? 'UPLOADING…' : 'REPLACE'}
+      {editable && (
+        <div
+          onClick={() => inputRef.current && inputRef.current.click()}
+          style={{ position: 'absolute', right: 8, bottom: 8, fontSize: 10, letterSpacing: '0.1em', background: 'rgba(13,12,10,0.85)', color: '#d8c49a', border: '1px solid #3a342a', padding: '4px 8px', cursor: 'pointer' }}
+        >
+          {busy ? 'UPLOADING…' : src ? 'REPLACE' : 'UPLOAD'}
         </div>
       )}
       {editable && <input ref={inputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => load(e.target.files?.[0])} />}

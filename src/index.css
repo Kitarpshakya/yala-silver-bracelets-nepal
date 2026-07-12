@@ -8,6 +8,13 @@ body {
 a { color: #d8c49a; text-decoration: none; }
 a:hover { color: #ece8e1; }
 
+/* thin scrollbars */
+* { scrollbar-width: thin; scrollbar-color: #3a342a transparent; }
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb { background: #3a342a; border-radius: 4px; }
+*::-webkit-scrollbar-thumb:hover { background: #4d4638; }
+
 @keyframes sbn-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes sbn-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
 

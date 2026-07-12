@@ -75,11 +75,16 @@ drawer. See `priceOf` / `perGram` in [src/App.tsx](src/App.tsx).
   only). Empty/missing catalog → client uses `DEFAULT_ITEMS`
   ([src/data/defaultItems.ts](src/data/defaultItems.ts)).
 - **Images** — `images` is a flat `Record<slotId, blobUrl>` inside the same
-  catalog doc. `POST /api/upload` stores a base64 dataURL to Blob at
-  `sbn/images/<slotId>.<ext>` and returns the public URL; the client then folds
-  that URL into `images` and PUTs the whole catalog. Slot IDs are hardcoded
-  strings (`brand-logo`, `hero-photo`, `craft-photo`, `photo-<itemId>`,
-  `modal-photo-<itemId>`, `ig-1`..`ig-6`) — see the `<ImageSlot>` usages.
+  catalog doc. `ImageSlot` downscales the picked file client-side (longest side
+  capped at `MAX_DIM` = 1600px, re-encoded to JPEG/PNG via canvas) before upload
+  — raw phone photos and scans otherwise exceed Vercel's request-body limit and
+  the upload 500s (there is no `bodyParser` size config on a standalone
+  `@vercel/node` function). `POST /api/upload` stores the base64 dataURL to Blob
+  at `sbn/images/<slotId>.<ext>` (`allowOverwrite: true`) and returns the public
+  URL; the client then folds that URL into `images` and PUTs the whole catalog.
+  Slot IDs are hardcoded strings (`brand-logo`, `hero-photo`, `craft-photo`,
+  `photo-<itemId>`, `modal-photo-<itemId>`, `ig-1`..`ig-6`) — see the
+  `<ImageSlot>` usages, all now in `AdminPage`.
 
 Any admin write persists the **entire** `{ items, images }` doc via `persistDoc`
 — there are no partial/patch updates.
@@ -108,9 +113,13 @@ password IS the API key — there is no token/session on the server side.
 Path-based routing works because `vercel.json` rewrites all non-`/api/` paths to
 `index.html` (and Vite's dev server does the same SPA fallback).
 
-Admin editing is split from the storefront: the CMS is its own page at `/admin`,
-but image `ImageSlot`s across the storefront become editable whenever an admin is
-logged in (`editable={authed}`), so photos can still be dropped in place.
+All admin editing lives in the CMS at `/admin` — the storefront is strictly
+read-only. Storefront `ImageSlot`s render without the `editable`/`onUpload`
+props, so nothing on the public site (or the `/product/:id` modal) opens an
+upload dialog, even when an admin is logged in. Every image slot is instead
+managed from `AdminPage`: a "Site images" section covers `brand-logo`,
+`hero-photo`, `craft-photo`, and `ig-1`..`ig-6`; each item card has a CARD PHOTO
+(`photo-<id>`) and a MODAL PHOTO (`modal-photo-<id>`) slot.
 
 ### Ordering (no cart/checkout)
 

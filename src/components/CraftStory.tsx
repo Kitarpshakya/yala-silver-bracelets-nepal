@@ -1,14 +1,12 @@
 import ImageSlot from './ImageSlot';
 import { useCatalog } from '../context/CatalogContext';
-import { useAuth } from '../context/AuthContext';
 
 export default function CraftStory() {
-  const { images, uploadImage } = useCatalog();
-  const { authed } = useAuth();
+  const { images } = useCatalog();
   return (
     <div id="craft" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,420px),1fr))', borderTop: '1px solid #26221c', borderBottom: '1px solid #26221c' }}>
       <div style={{ position: 'relative', minHeight: 'clamp(320px,40vw,460px)' }}>
-        <ImageSlot id="craft-photo" src={images['craft-photo']} placeholder="workshop / artisan photo" editable={authed} onUpload={uploadImage} />
+        <ImageSlot id="craft-photo" src={images['craft-photo']} placeholder="workshop / artisan photo" />
       </div>
       <div style={{ padding: 'clamp(48px,6vw,72px) clamp(20px,4vw,48px)', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 22, borderLeft: '1px solid #26221c' }}>
         <div style={{ fontSize: 12, letterSpacing: '0.28em', color: '#d8c49a' }}>OUR CRAFT</div>

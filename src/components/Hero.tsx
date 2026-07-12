@@ -1,11 +1,9 @@
 import ImageSlot from './ImageSlot';
 import { useCatalog } from '../context/CatalogContext';
-import { useAuth } from '../context/AuthContext';
 import { WA_URL } from '../constants';
 
 export default function Hero() {
-  const { images, uploadImage } = useCatalog();
-  const { authed } = useAuth();
+  const { images } = useCatalog();
   return (
     <div id="top" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,420px),1fr))', borderBottom: '1px solid #26221c' }}>
       <div style={{ padding: 'clamp(48px,7vw,88px) clamp(20px,4vw,48px)', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 26, animation: 'sbn-rise .7s ease both' }}>
@@ -18,7 +16,7 @@ export default function Hero() {
         </div>
       </div>
       <div style={{ position: 'relative', minHeight: 'clamp(360px,45vw,540px)' }}>
-        <ImageSlot id="hero-photo" src={images['hero-photo']} placeholder="hero bracelet photo — from your IG" editable={authed} onUpload={uploadImage} />
+        <ImageSlot id="hero-photo" src={images['hero-photo']} placeholder="hero bracelet photo — from your IG" />
       </div>
     </div>
   );

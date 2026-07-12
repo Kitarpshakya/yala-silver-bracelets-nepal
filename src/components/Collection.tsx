@@ -1,13 +1,11 @@
 import { useNavigate } from 'react-router-dom';
 import ImageSlot from './ImageSlot';
 import { useCatalog } from '../context/CatalogContext';
-import { useAuth } from '../context/AuthContext';
 import { priceOf } from '../lib/pricing';
 import { fmt } from '../lib/format';
 
 export default function Collection() {
-  const { items, images, rate, uploadImage } = useCatalog();
-  const { authed } = useAuth();
+  const { items, images, rate } = useCatalog();
   const navigate = useNavigate();
 
   return (
@@ -21,7 +19,7 @@ export default function Collection() {
         {items.map((it) => (
           <div key={it.id} className="sbn-card" onClick={() => navigate('/product/' + it.id)} style={{ display: 'flex', flexDirection: 'column', gap: 14, cursor: 'pointer', paddingBottom: 8 }}>
             <div style={{ aspectRatio: '4/5', position: 'relative', overflow: 'hidden' }}>
-              <ImageSlot id={'photo-' + it.id} src={images['photo-' + it.id]} placeholder={it.name + ' photo'} editable={authed} onUpload={uploadImage} />
+              <ImageSlot id={'photo-' + it.id} src={images['photo-' + it.id]} placeholder={it.name + ' photo'} />
             </div>
             <div style={{ fontFamily: "'Cormorant Garamond',serif", fontSize: 21 }}>{it.name}</div>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>

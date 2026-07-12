@@ -13,6 +13,14 @@ const NUM_FIELDS: [string, 'weight' | 'purity' | 'jyala'][] = [
   ['JYALA (NPR)', 'jyala'],
 ];
 
+// Site-wide image slots (everything on the storefront except per-item photos).
+const SITE_SLOTS: { id: string; label: string; ratio: string; circle?: boolean }[] = [
+  { id: 'brand-logo', label: 'LOGO', ratio: '1/1', circle: true },
+  { id: 'hero-photo', label: 'HERO PHOTO', ratio: '4/3' },
+  { id: 'craft-photo', label: 'CRAFT PHOTO', ratio: '4/3' },
+  ...[1, 2, 3, 4, 5, 6].map((n) => ({ id: 'ig-' + n, label: 'INSTAGRAM ' + n, ratio: '1/1' })),
+];
+
 export default function AdminPage() {
   const { items, images, rate, saveState, addItem, updateItem, deleteItem, uploadImage } = useCatalog();
   const { logout } = useAuth();
@@ -45,12 +53,39 @@ export default function AdminPage() {
         )}
       </div>
 
+      {/* site-wide images */}
+      <div style={{ maxWidth: 1100, margin: '0 auto', padding: 'clamp(20px,4vw,40px) clamp(20px,4vw,48px) 0' }}>
+        <div style={{ fontFamily: "'Cormorant Garamond',serif", fontSize: 22, marginBottom: 4 }}>Site images</div>
+        <div style={{ fontSize: 12, color: '#6f6858', marginBottom: 20 }}>Logo, homepage photos and the Instagram grid. Drop an image on a slot or use its upload button.</div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(150px,1fr))', gap: 16 }}>
+          {SITE_SLOTS.map(({ id, label, ratio, circle }) => (
+            <div key={id}>
+              <div style={{ fontSize: 9, letterSpacing: '0.14em', color: '#6f6858', marginBottom: 4 }}>{label}</div>
+              <div style={{ aspectRatio: ratio, position: 'relative', overflow: 'hidden', border: '1px solid #26221c', borderRadius: circle ? '50%' : 0 }}>
+                <ImageSlot id={id} src={images[id]} placeholder={label} fit={circle ? 'contain' : 'cover'} circle={circle} editable onUpload={uploadImage} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
       {/* item cards */}
       <div style={{ maxWidth: 1100, margin: '0 auto', padding: 'clamp(20px,4vw,40px) clamp(20px,4vw,48px)', display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(320px,1fr))', gap: 20 }}>
         {items.map((it) => (
           <div key={it.id} style={{ border: '1px solid #26221c', padding: 16, display: 'flex', flexDirection: 'column', gap: 12, background: '#0f0e0c' }}>
-            <div style={{ aspectRatio: '4/5', position: 'relative', overflow: 'hidden', border: '1px solid #26221c' }}>
-              <ImageSlot id={'photo-' + it.id} src={images['photo-' + it.id]} placeholder={it.name + ' photo'} editable onUpload={uploadImage} />
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <div>
+                <div style={{ fontSize: 9, letterSpacing: '0.14em', color: '#6f6858', marginBottom: 4 }}>CARD PHOTO</div>
+                <div style={{ aspectRatio: '4/5', position: 'relative', overflow: 'hidden', border: '1px solid #26221c' }}>
+                  <ImageSlot id={'photo-' + it.id} src={images['photo-' + it.id]} placeholder="card photo" editable onUpload={uploadImage} />
+                </div>
+              </div>
+              <div>
+                <div style={{ fontSize: 9, letterSpacing: '0.14em', color: '#6f6858', marginBottom: 4 }}>MODAL PHOTO</div>
+                <div style={{ aspectRatio: '4/5', position: 'relative', overflow: 'hidden', border: '1px solid #26221c' }}>
+                  <ImageSlot id={'modal-photo-' + it.id} src={images['modal-photo-' + it.id]} placeholder="falls back to card" editable onUpload={uploadImage} />
+                </div>
+              </div>
             </div>
             <input className="sbn-input" value={it.name} onChange={(e) => updateItem(it.id, 'name', e.target.value)} style={{ padding: '9px 10px', fontFamily: "'Cormorant Garamond',serif", fontSize: 17 }} />
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
@@ -67,7 +102,7 @@ export default function AdminPage() {
             </div>
             <div>
               <div style={{ fontSize: 9, letterSpacing: '0.14em', color: '#6f6858', marginBottom: 4 }}>DESCRIPTION</div>
-              <textarea className="sbn-input" value={it.desc} rows={2} onChange={(e) => updateItem(it.id, 'desc', e.target.value)} style={{ width: '100%', padding: 8, fontSize: 13, fontFamily: 'Helvetica,Arial,sans-serif', resize: 'vertical' }} />
+              <textarea className="sbn-input" value={it.desc} rows={4} onChange={(e) => updateItem(it.id, 'desc', e.target.value)} style={{ width: '100%', padding: 8, fontSize: 13, fontFamily: 'Helvetica,Arial,sans-serif', resize: 'vertical', minHeight: 88 }} />
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
               <div style={{ fontSize: 12, color: '#a89e8c' }}>{fmt(it.weight * perGram)} + {fmt(it.jyala || 0)} = <span style={{ color: '#d8c49a' }}>NPR {fmt(priceOf(it, rate))}</span></div>
