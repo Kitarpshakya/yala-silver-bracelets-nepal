@@ -45,7 +45,10 @@ export async function uploadImage(slotId: string, dataUrl: string, adminKey: str
     headers: { 'Content-Type': 'application/json', 'x-admin-key': adminKey },
     body: JSON.stringify({ slotId, dataUrl }),
   });
-  if (!r.ok) throw new Error('upload failed');
+  if (!r.ok) {
+    const detail = await r.json().then((d) => d?.detail || d?.error).catch(() => '');
+    throw new Error('upload failed (' + r.status + ')' + (detail ? ': ' + detail : ''));
+  }
   const { url } = await r.json();
   return url as string;
 }
