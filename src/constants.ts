@@ -2,7 +2,7 @@
 import type { Rate } from './types';
 
 export const IG_HANDLE = 'silverbracelet_nepal';
-export const WA_NUMBER = '9779800000000'; // country code + number, digits only
+export const WA_NUMBER = '9779843822912'; // country code + number, digits only
 
 export const IG_URL = `https://www.instagram.com/${IG_HANDLE}/`;
 export const WA_URL = `https://wa.me/${WA_NUMBER}`;
