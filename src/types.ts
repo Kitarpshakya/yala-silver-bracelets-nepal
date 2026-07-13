@@ -12,6 +12,7 @@ export interface Rate {
   tola: number;
   tenGram: number;
   live: boolean;
+  asOf?: string; // ISO date of the scrape; present on server responses
 }
 
 export interface CatalogDoc {
@@ -20,3 +21,10 @@ export interface CatalogDoc {
 }
 
 export type SaveState = 'idle' | 'saving' | 'saved' | 'error';
+
+export interface InstagramPost {
+  id: string;
+  image: string;
+  permalink: string;
+  caption: string;
+}

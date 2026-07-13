@@ -1,6 +1,18 @@
 // Thin client for the Vercel serverless API (see /api/*). All network access
 // lives here so components and context never call fetch() directly.
-import type { CatalogDoc, Rate } from '../types';
+import type { CatalogDoc, InstagramPost, Rate } from '../types';
+
+// GET /api/instagram → the account's latest posts, or [] when the feed isn't
+// configured / reachable (caller falls back to the manual ig-* image slots).
+export async function fetchInstagram(): Promise<InstagramPost[]> {
+  try {
+    const r = await fetch('/api/instagram');
+    const d = await r.json();
+    return Array.isArray(d?.posts) ? (d.posts as InstagramPost[]) : [];
+  } catch (e) {
+    return [];
+  }
+}
 
 // GET /api/rate → live silver rate, or null on failure (caller keeps fallback).
 export async function fetchRate(): Promise<Rate | null> {

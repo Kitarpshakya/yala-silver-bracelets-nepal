@@ -18,14 +18,16 @@ gate — it typechecks (`tsc --noEmit`, `strict: true`) before bundling, so run 
 to validate a change.
 
 Important: plain `npm run dev` cannot serve `/api/rate`, `/api/items`,
-`/api/login`, or `/api/upload` — those `fetch()` calls fail and the app silently
-falls back to `DEFAULT_ITEMS` and `FALLBACK_RATE`. Use `vercel dev` to exercise
-the live rate, shared catalog, admin login, or image upload locally.
+`/api/login`, `/api/upload`, or `/api/instagram` — those `fetch()` calls fail and
+the app silently falls back to `DEFAULT_ITEMS`, `FALLBACK_RATE`, and the manual
+`ig-*` image slots. Use `vercel dev` to exercise the live rate, shared catalog,
+admin login, image upload, or Instagram feed locally.
 
 ## Architecture
 
 A marketing + storefront site for a silver-bracelet business. The backend is
-**four Vercel serverless functions** in [api/](api/). The frontend is
+**six Vercel serverless functions** in [api/](api/) (`rate`, `items`, `login`,
+`upload`, `instagram`, and the cron `cron/refresh-instagram`). The frontend is
 **react-router-dom** over shared React context — no state library, no CSS
 framework; styling is inline styles plus a handful of `:hover` classes in
 [src/index.css](src/index.css).
@@ -67,8 +69,11 @@ drawer. See `priceOf` / `perGram` in [src/App.tsx](src/App.tsx).
 ### Data flow & sources of truth
 
 - **Silver rate** — `GET /api/rate` scrapes fenegosida.org server-side (regex
-  over stripped HTML), CDN-cached 1h, falls back to a hardcoded rate on any
-  failure. The client also has its own `FALLBACK_RATE`.
+  over stripped HTML), CDN-cached 1h. Each successful scrape is persisted to Blob
+  at `RATE_PATH` (`sbn/rate.json`); on a failed scrape the endpoint falls back to
+  that **last-known rate** (yesterday's price, `live: false`) and only uses the
+  hardcoded `SEED` when nothing has ever been stored. The client also has its own
+  `FALLBACK_RATE` for when `/api/rate` itself is unreachable (e.g. `npm run dev`).
 - **Catalog** — a single JSON doc `{ items, images }` stored in **Vercel Blob**
   at `sbn/catalog.json` (`DOC_PATH` in [api/_lib.ts](api/_lib.ts)).
   `GET /api/items` reads it (public); `PUT /api/items` overwrites it (admin
@@ -85,6 +90,22 @@ drawer. See `priceOf` / `perGram` in [src/App.tsx](src/App.tsx).
   Slot IDs are hardcoded strings (`brand-logo`, `hero-photo`, `craft-photo`,
   `photo-<itemId>`, `modal-photo-<itemId>`, `ig-1`..`ig-6`) — see the
   `<ImageSlot>` usages, all now in `AdminPage`.
+
+- **Instagram feed** — `GET /api/instagram` fetches the account's latest posts
+  via the **Instagram Graph API** (Instagram API with Instagram Login; the old
+  Basic Display API was shut down Dec 2024), CDN-cached 1h. It needs env var
+  `INSTAGRAM_TOKEN` (a long-lived token for a Business/Creator account) and
+  returns `{ posts: [] }` on any failure or when the token is unset.
+  `InstagramStrip` renders the live posts (linked to their permalink) when the
+  feed returns any, and otherwise **falls back to the manual `ig-1`..`ig-6`
+  image slots** managed in the CMS — so the strip always shows something.
+  Long-lived tokens are auto-refreshed by a daily Vercel Cron
+  (`GET /api/cron/refresh-instagram`, scheduled in [vercel.json](vercel.json)):
+  it reads the current token (Blob `IG_TOKEN_PATH` = `sbn/ig-token.json`, or the
+  `INSTAGRAM_TOKEN` env seed on first run), calls the Graph API refresh endpoint,
+  and writes the new token back to Blob. `/api/instagram` prefers the Blob token
+  over the env seed. Guard the cron with `CRON_SECRET` (checked as a Bearer
+  header) if set.
 
 Any admin write persists the **entire** `{ items, images }` doc via `persistDoc`
 — there are no partial/patch updates.
@@ -133,8 +154,13 @@ WhatsApp opens `wa.me/<number>` with the text pre-filled.
 - Business constants live in [src/constants.ts](src/constants.ts): `IG_HANDLE`,
   `WA_NUMBER` (country code + number, digits only). The Google Maps embed URL is
   inline in [src/components/VisitShop.tsx](src/components/VisitShop.tsx).
-- Env vars (Vercel → Settings): `ADMIN_PASSWORD` (change the default!) and
-  `BLOB_READ_WRITE_TOKEN` (auto-added when you create the Blob store).
+- Env vars (Vercel → Settings): `ADMIN_PASSWORD` (change the default!),
+  `BLOB_READ_WRITE_TOKEN` (auto-added when you create the Blob store), and
+  `INSTAGRAM_TOKEN` (optional — a long-lived Instagram Graph API token seed;
+  without it the Instagram strip uses the manual `ig-*` slots). The token is
+  auto-refreshed daily by the `cron/refresh-instagram` function (which writes the
+  rolling token to Blob), so `INSTAGRAM_TOKEN` only needs to be a valid seed
+  once. Optionally set `CRON_SECRET` to lock down the cron endpoint.
 
 ## Conventions
 
