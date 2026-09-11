@@ -16,9 +16,9 @@ export default function InstagramStrip() {
   const live = posts.length > 0;
 
   return (
-    <div style={{ padding: 'clamp(44px,6vw,64px) clamp(20px,4vw,48px)', borderBottom: '1px solid #26221c' }}>
+    <section id="instagram" aria-labelledby="ig-heading" style={{ padding: 'clamp(44px,6vw,64px) clamp(20px,4vw,48px)', borderBottom: '1px solid #26221c' }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', gap: '8px 20px', marginBottom: 28 }}>
-        <div style={{ fontFamily: "'Cormorant Garamond',serif", fontSize: 'clamp(26px,3vw,30px)', fontWeight: 500 }}>From our Instagram</div>
+        <h2 id="ig-heading" style={{ margin: 0, fontFamily: "'Cormorant Garamond',serif", fontSize: 'clamp(26px,3vw,30px)', fontWeight: 500 }}>From our Instagram</h2>
         <a href={IG_URL} target="_blank" rel="noreferrer" style={{ fontSize: 12, letterSpacing: '0.14em', whiteSpace: 'nowrap' }}>@{IG_HANDLE} →</a>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(130px,1fr))', gap: 10 }}>
@@ -30,10 +30,10 @@ export default function InstagramStrip() {
             ))
           : [1, 2, 3, 4, 5, 6].map((n) => (
               <div key={n} style={{ aspectRatio: '1/1', position: 'relative' }}>
-                <ImageSlot id={'ig-' + n} src={images['ig-' + n]} placeholder="IG post" />
+                <ImageSlot id={'ig-' + n} src={images['ig-' + n]} placeholder="IG post" alt={'Sterling silver bracelet from the Yala Silver Bracelet Nepal Instagram feed (' + n + ')'} />
               </div>
             ))}
       </div>
-    </div>
+    </section>
   );
 }

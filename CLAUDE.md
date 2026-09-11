@@ -26,8 +26,9 @@ admin login, image upload, or Instagram feed locally.
 ## Architecture
 
 A marketing + storefront site for a silver-bracelet business. The backend is
-**six Vercel serverless functions** in [api/](api/) (`rate`, `items`, `login`,
-`upload`, `instagram`, and the cron `cron/refresh-instagram`). The frontend is
+**ten Vercel serverless functions** in [api/](api/) (`rate`, `items`, `login`,
+`upload`, `instagram`, the cron `cron/refresh-instagram`, and the SEO trio
+`render`, `sitemap`, `llms` plus `og-image`). The frontend is
 **react-router-dom** over shared React context — no state library, no CSS
 framework; styling is inline styles plus a handful of `:hover` classes in
 [src/index.css](src/index.css).
@@ -40,11 +41,18 @@ framework; styling is inline styles plus a handful of `:hover` classes in
 - [src/context/](src/context/) — `AuthContext` (login/logout/`adminKey`) and
   `CatalogContext` (items, images, rate, `saveState`, and all CRUD/upload
   mutations). Components read state via `useAuth()` / `useCatalog()` — they never
-  call `fetch` or hold catalog state themselves.
+  call `fetch` or hold catalog state themselves. **Item field edits are local
+  drafts**: `updateItem`/`addItem` don't persist; `saveItem(id)` / `saveAll()`
+  do (per-card SAVE / header SAVE ALL in the CMS), diffed against the
+  last-persisted snapshot (`dirtyIds`). Deletes and image uploads persist
+  immediately — but against the snapshot's items, so pending drafts never ride
+  along with an unrelated write.
 - [src/lib/](src/lib/) — `api.ts` (all `fetch` wrappers), `pricing.ts`
-  (`perGramOf`, `priceOf`), `format.ts` (`fmt`).
+  (`perGramOf`, `priceOf`), `format.ts` (`fmt`), `seo.ts` (titles, descriptions,
+  FAQ copy, JSON-LD builders — also imported by `/api`), `head.ts` (`applyHead`,
+  `useNoIndex`: the client-side `<head>` writer).
 - [src/components/](src/components/) — storefront sections (`NavBar`, `Hero`,
-  `Collection`, `CraftStory`, `WhyStrip`, `InstagramStrip`, `VisitShop`,
+  `Collection`, `CraftStory`, `WhyStrip`, `Faq`, `InstagramStrip`, `VisitShop`,
   `Footer`, `RateTicker`), the `ItemModal` route, `ImageSlot`, and the
   `RequireAdmin` route guard.
 - [src/pages/](src/pages/) — `HomePage` (storefront + `<Outlet>` for the modal),
@@ -110,6 +118,47 @@ drawer. See `priceOf` / `perGram` in [src/App.tsx](src/App.tsx).
 Any admin write persists the **entire** `{ items, images }` doc via `persistDoc`
 — there are no partial/patch updates.
 
+### SEO & AEO
+
+The storefront is client-rendered, so metadata is served three ways and they
+must agree. All copy and every JSON-LD graph come from
+[src/lib/seo.ts](src/lib/seo.ts) — change it there, not in the consumers.
+
+- **Static** — [index.html](index.html) carries the home page's title,
+  description, canonical, OG/Twitter cards and the site-wide
+  `JewelryStore` + `WebSite` + `FAQPage` graph, plus a `<noscript>` text mirror.
+  Crawlers that never run JavaScript (WhatsApp / Instagram link previews, GPTBot,
+  ClaudeBot, PerplexityBot) see a complete page from the raw HTML.
+  `__SITE_URL__` placeholders are substituted at build time by the `sbn-seo-assets`
+  plugin in [vite.config.ts](vite.config.ts), which also emits `robots.txt`.
+- **Server-rendered** — `/product/:id` is rewritten to
+  [api/render.ts](api/render.ts), which fetches the built `index.html`, swaps the
+  block between the `<!-- seo:start -->` / `<!-- seo:end -->` markers for that
+  item's metadata + `Product`/`BreadcrumbList` JSON-LD, and serves it. The React
+  app boots from the same HTML. Unknown ids get a 404 + `noindex`. **Keep the
+  markers in index.html.**
+- **Client** — `applyHead()` ([src/lib/head.ts](src/lib/head.ts)) rewrites the
+  head on SPA navigation. Head tags are split by attribute: `[data-seo]` is
+  per-page and replaced wholesale on every navigation; `[data-seo-static]` is the
+  site-wide graph and is never touched. `HomePage` owns the home head (and the
+  `ItemList` graph) but skips while `/product/:id` is matched; `ItemModal` owns
+  the product head; `useNoIndex()` keeps both admin pages out of every index.
+
+Generated endpoints (rewritten in [vercel.json](vercel.json), all reading the
+live catalog so a CMS edit needs no redeploy):
+
+| URL | Function | Notes |
+| --- | --- | --- |
+| `/sitemap.xml` | [api/sitemap.ts](api/sitemap.ts) | home + every item |
+| `/llms.txt` | [api/llms.ts](api/llms.ts) | plain-text brief for answer engines: pricing formula, ordering, live catalogue, FAQ |
+| `/og-cover.jpg` | [api/og-image.ts](api/og-image.ts) | proxies the uploaded `hero-photo`; a real `public/og-cover.jpg` overrides it (static files beat rewrites) |
+
+`robots.txt` is emitted as a **static** file on purpose — a serverless robots.txt
+that 5xx'd would read as "disallow everything" to Googlebot.
+
+See [SEO.md](SEO.md) for the manual, off-repo tasks (Search Console, Business
+Profile, the OG cover image, the facts nobody has confirmed yet).
+
 ### Auth
 
 Password-only, server-checked, never in the bundle. `ADMIN_PASSWORD` env var
@@ -154,6 +203,9 @@ WhatsApp opens `wa.me/<number>` with the text pre-filled.
 - Business constants live in [src/constants.ts](src/constants.ts): `IG_HANDLE`,
   `WA_NUMBER` (country code + number, digits only). The Google Maps embed URL is
   inline in [src/components/VisitShop.tsx](src/components/VisitShop.tsx).
+- `SITE_URL` (env var) — the public origin used for canonical/OG URLs and the
+  sitemap line in `robots.txt`. Only needed once a custom domain is in play;
+  otherwise Vercel's `VERCEL_PROJECT_PRODUCTION_URL` is used automatically.
 - Env vars (Vercel → Settings): `ADMIN_PASSWORD` (change the default!),
   `BLOB_READ_WRITE_TOKEN` (auto-added when you create the Blob store), and
   `INSTAGRAM_TOKEN` (optional — a long-lived Instagram Graph API token seed;

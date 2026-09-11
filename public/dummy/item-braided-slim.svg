@@ -1,0 +1,23 @@
+<svg viewBox="0 0 800 1000" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="35%" r="85%">
+      <stop offset="0%" stop-color="#26211a"/>
+      <stop offset="100%" stop-color="#0f0d0a"/>
+    </radialGradient>
+    <linearGradient id="sil" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f2f0ec"/>
+      <stop offset="45%" stop-color="#b9b6ae"/>
+      <stop offset="72%" stop-color="#7d7a72"/>
+      <stop offset="100%" stop-color="#dedcd6"/>
+    </linearGradient>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="16"/></filter>
+  </defs>
+  <rect width="800" height="1000" fill="url(#bg)"/>
+  <ellipse cx="400" cy="720" rx="190" ry="26" fill="#000" opacity="0.5" filter="url(#soft)"/>
+  <circle cx="392" cy="474" r="198" fill="none" stroke="url(#sil)" stroke-width="18"/>
+  <circle cx="404" cy="482" r="198" fill="none" stroke="#9a978f" stroke-width="18" opacity="0.9"/>
+  <circle cx="398" cy="490" r="198" fill="none" stroke="url(#sil)" stroke-width="18"/>
+  <circle cx="398" cy="482" r="198" fill="none" stroke="#3a362e" stroke-width="42" stroke-dasharray="12 30" opacity="0.35"/>
+  <path d="M 245 360 A 200 200 0 0 1 396 278" fill="none" stroke="#ffffff" stroke-width="10" stroke-linecap="round" opacity="0.5"/>
+  <text x="400" y="930" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="15" letter-spacing="4" fill="#4d4638">SAMPLE IMAGE</text>
+</svg>

@@ -37,14 +37,22 @@ function fileToDataUrl(file: File): Promise<string> {
 interface ImageSlotProps {
   id: string;
   src?: string;
+  /** Editor-facing hint shown in the empty slot. */
   placeholder?: string;
+  /** Real alt text for the rendered photo. Falls back to `placeholder`, but
+   *  storefront slots should always pass a descriptive one — alt text is what
+   *  image search and answer engines read. Pass '' for purely decorative art. */
+  alt?: string;
+  /** Above-the-fold images (hero, logo) load eagerly: lazy-loading the LCP
+   *  image measurably delays it, and Core Web Vitals are a ranking signal. */
+  priority?: boolean;
   fit?: 'cover' | 'contain';
   circle?: boolean;
   editable?: boolean;
   onUpload?: (id: string, dataUrl: string) => Promise<void> | void;
 }
 
-export default function ImageSlot({ id, src, placeholder, fit = 'cover', circle = false, editable = false, onUpload }: ImageSlotProps) {
+export default function ImageSlot({ id, src, placeholder, alt, priority = false, fit = 'cover', circle = false, editable = false, onUpload }: ImageSlotProps) {
   const [over, setOver] = useState(false);
   const [busy, setBusy] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -68,7 +76,13 @@ export default function ImageSlot({ id, src, placeholder, fit = 'cover', circle 
       onDrop={editable ? (e) => { e.preventDefault(); setOver(false); load(e.dataTransfer.files[0]); } : undefined}
     >
       {src ? (
-        <img src={src} alt={placeholder || ''} style={{ width: '100%', height: '100%', objectFit: fit, display: 'block' }} />
+        <img
+          src={src}
+          alt={alt ?? placeholder ?? ''}
+          loading={priority ? 'eager' : 'lazy'}
+          decoding={priority ? 'sync' : 'async'}
+          style={{ width: '100%', height: '100%', objectFit: fit, display: 'block' }}
+        />
       ) : (
         <div style={{
           width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center',
