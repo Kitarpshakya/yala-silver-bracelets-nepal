@@ -1,0 +1,28 @@
+<svg viewBox="0 0 800 800" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="bg" cx="45%" cy="35%" r="90%">
+      <stop offset="0%" stop-color="#28221a"/>
+      <stop offset="100%" stop-color="#0f0d0a"/>
+    </radialGradient>
+    <linearGradient id="sil" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f2f0ec"/>
+      <stop offset="45%" stop-color="#b9b6ae"/>
+      <stop offset="72%" stop-color="#7d7a72"/>
+      <stop offset="100%" stop-color="#dedcd6"/>
+    </linearGradient>
+    <path id="roof" d="M -18 11 L 0 -15 L 18 11 Z" fill="#46423a"/>
+  </defs>
+  <rect width="800" height="800" fill="url(#bg)"/>
+  <g transform="rotate(-24 400 400)">
+    <rect x="-100" y="330" width="1000" height="140" fill="url(#sil)"/>
+    <use href="#roof" transform="translate(80 400)"/>
+    <use href="#roof" transform="translate(190 400)"/>
+    <use href="#roof" transform="translate(300 400)"/>
+    <use href="#roof" transform="translate(410 400)"/>
+    <use href="#roof" transform="translate(520 400)"/>
+    <use href="#roof" transform="translate(630 400)"/>
+    <use href="#roof" transform="translate(740 400)"/>
+    <rect x="-100" y="336" width="1000" height="12" fill="#ffffff" opacity="0.45"/>
+    <rect x="-100" y="452" width="1000" height="14" fill="#3a362e" opacity="0.6"/>
+  </g>
+</svg>

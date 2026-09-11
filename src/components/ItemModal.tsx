@@ -7,6 +7,8 @@ import { useCatalog } from '../context/CatalogContext';
 import { priceOf } from '../lib/pricing';
 import { fmt } from '../lib/format';
 import { IG_HANDLE, WA_URL } from '../constants';
+import { absImage, applyHead, siteUrl } from '../lib/head';
+import { breadcrumbLd, productDescription, productLd, productTitle } from '../lib/seo';
 import type { Item } from '../types';
 
 export default function ItemModal() {
@@ -33,6 +35,24 @@ export default function ItemModal() {
     window.addEventListener('keydown', onKey);
     return () => { document.body.style.overflow = ''; window.removeEventListener('keydown', onKey); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // /product/:id is a real, shareable, indexable URL — order messages paste it
+  // into WhatsApp and Instagram. /api/render already served the correct head for
+  // the initial load; this keeps it correct across in-app navigation and once
+  // the live catalog and silver rate have arrived.
+  useEffect(() => {
+    if (!item) return;
+    const image = absImage(images['modal-photo-' + item.id] || images['photo-' + item.id]) || siteUrl('/og-cover.jpg');
+    const origin = siteUrl('');
+    applyHead({
+      title: productTitle(item),
+      description: productDescription(item, rate),
+      canonical: siteUrl('/product/' + item.id),
+      image,
+      type: 'product',
+      jsonLd: [productLd(item, rate, origin, image), breadcrumbLd(item, origin)],
+    });
+  }, [item, images, rate]);
 
   if (!item) return null;
 
@@ -62,17 +82,23 @@ export default function ItemModal() {
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'clamp(12px,3vw,32px)' }}>
       <div onClick={close} style={{ position: 'absolute', inset: 0, background: 'rgba(6,5,4,0.78)', backdropFilter: 'blur(4px)', animation: 'sbn-fade .2s ease both' }} />
-      <div style={{ position: 'relative', width: 880, maxWidth: '100%', maxHeight: 'calc(100vh - 64px)', overflowY: 'auto', overflowX: 'hidden', background: '#141210', border: '1px solid #3a342a', display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,320px),1fr))', animation: 'sbn-rise .3s ease both' }}>
-        <div className="sbn-x" onClick={close} style={{ position: 'absolute', top: 12, right: 14, zIndex: 3, fontSize: 20, padding: '2px 8px' }}>✕</div>
+      <div role="dialog" aria-modal="true" aria-labelledby="sbn-item-title" style={{ position: 'relative', width: 880, maxWidth: '100%', maxHeight: 'calc(100vh - 64px)', overflowY: 'auto', overflowX: 'hidden', background: '#141210', border: '1px solid #3a342a', display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,320px),1fr))', animation: 'sbn-rise .3s ease both' }}>
+        <button type="button" className="sbn-x" onClick={close} aria-label="Close" style={{ position: 'absolute', top: 12, right: 14, zIndex: 3, fontSize: 20, padding: '2px 8px' }}>✕</button>
 
         {/* left: product information, above the photo */}
         <div style={{ alignSelf: 'start', display: 'flex', flexDirection: 'column' }}>
           <div style={{ padding: 'clamp(24px,4vw,40px) clamp(24px,4vw,40px) 20px', display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <div style={{ fontFamily: "'Cormorant Garamond',serif", fontSize: 'clamp(28px,3.2vw,34px)', lineHeight: 1.1, fontWeight: 500, paddingRight: 28 }}>{item.name}</div>
-            <div style={{ fontSize: 14, lineHeight: 1.7, color: '#a89e8c' }}>{item.desc}</div>
+            <h2 id="sbn-item-title" style={{ margin: 0, fontFamily: "'Cormorant Garamond',serif", fontSize: 'clamp(28px,3.2vw,34px)', lineHeight: 1.1, fontWeight: 500, paddingRight: 28 }}>{item.name}</h2>
+            <p style={{ margin: 0, fontSize: 14, lineHeight: 1.7, color: '#a89e8c' }}>{item.desc}</p>
           </div>
           <div style={{ position: 'relative', height: 'clamp(300px,38vw,480px)' }}>
-            <ImageSlot id={'modal-photo-' + item.id} src={images['modal-photo-' + item.id] || images['photo-' + item.id]} placeholder={item.name + ' — large photo'} />
+            <ImageSlot
+              id={'modal-photo-' + item.id}
+              src={images['modal-photo-' + item.id] || images['photo-' + item.id]}
+              placeholder={item.name + ' — large photo'}
+              alt={`${item.name} — handcrafted ${item.purity ?? 92.5}% sterling silver bracelet, about ${item.weight}g`}
+              priority
+            />
           </div>
         </div>
 
@@ -93,22 +119,22 @@ export default function ItemModal() {
             <div style={{ fontSize: 10, letterSpacing: '0.16em', color: '#6f6858', marginBottom: 8 }}>SIZE</div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {item.sizes.map((s) => (
-                <div key={s} onClick={() => setSize(s)} style={{
+                <button key={s} type="button" onClick={() => setSize(s)} aria-pressed={s === size} style={{
                   cursor: 'pointer', padding: '9px 18px', fontSize: 13, letterSpacing: '0.06em',
                   border: '1px solid ' + (s === size ? '#d8c49a' : '#3a342a'),
                   color: s === size ? '#171410' : '#a89e8c',
                   background: s === size ? '#d8c49a' : 'transparent',
                   fontWeight: s === size ? 600 : 400,
-                }}>{s}</div>
+                }}>{s}</button>
               ))}
             </div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
             <div style={{ fontSize: 10, letterSpacing: '0.16em', color: '#6f6858' }}>QTY</div>
             <div style={{ display: 'flex', alignItems: 'center', border: '1px solid #3a342a' }}>
-              <div className="sbn-qty" onClick={() => setQty((q) => Math.max(1, q - 1))} style={{ padding: '8px 15px', fontSize: 15 }}>−</div>
+              <button type="button" className="sbn-qty" onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label="Decrease quantity" style={{ padding: '8px 15px', fontSize: 15 }}>−</button>
               <div style={{ padding: '8px 6px', minWidth: 24, textAlign: 'center', fontSize: 14 }}>{qty}</div>
-              <div className="sbn-qty" onClick={() => setQty((q) => Math.min(9, q + 1))} style={{ padding: '8px 15px', fontSize: 15 }}>+</div>
+              <button type="button" className="sbn-qty" onClick={() => setQty((q) => Math.min(9, q + 1))} aria-label="Increase quantity" style={{ padding: '8px 15px', fontSize: 15 }}>+</button>
             </div>
             <div style={{ fontSize: 13, color: '#a89e8c' }}>Total <span style={{ color: '#d8c49a' }}>NPR {fmt(priceOf(item, rate) * qty)}</span></div>
           </div>
@@ -117,12 +143,12 @@ export default function ItemModal() {
             <div style={{ border: '1px solid #26221c', background: '#0f0e0c' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '10px 12px', borderBottom: '1px solid #26221c' }}>
                 <div style={{ fontSize: 10, letterSpacing: '0.16em', color: '#6f6858' }}>YOUR ORDER MESSAGE</div>
-                <div onClick={() => copyMessage().catch(() => {})} style={{ cursor: 'pointer', fontSize: 10, letterSpacing: '0.12em', color: '#d8c49a', border: '1px solid #3a342a', padding: '5px 10px' }}>{copied ? 'COPIED ✓' : 'COPY'}</div>
+                <button type="button" onClick={() => copyMessage().catch(() => {})} style={{ fontSize: 10, letterSpacing: '0.12em', color: '#d8c49a', border: '1px solid #3a342a', padding: '5px 10px' }}>{copied ? 'COPIED ✓' : 'COPY'}</button>
               </div>
               <div style={{ padding: 12, fontSize: 12, lineHeight: 1.7, color: '#ece8e1', whiteSpace: 'pre-wrap', wordBreak: 'break-word', userSelect: 'text' }}>{orderMessage(item)}</div>
             </div>
-            <div className="sbn-btn-gold" onClick={orderInstagram} style={{ cursor: 'pointer', textAlign: 'center', padding: '15px 20px', fontSize: 13, letterSpacing: '0.1em', fontWeight: 600 }}>PLACE ORDER · INSTAGRAM DM</div>
-            <div className="sbn-btn-line" onClick={orderWhatsApp} style={{ cursor: 'pointer', textAlign: 'center', padding: '15px 20px', fontSize: 13, letterSpacing: '0.1em' }}>PLACE ORDER · WHATSAPP</div>
+            <button type="button" className="sbn-btn-gold" onClick={orderInstagram} style={{ textAlign: 'center', padding: '15px 20px', fontSize: 13, letterSpacing: '0.1em', fontWeight: 600 }}>PLACE ORDER · INSTAGRAM DM</button>
+            <button type="button" className="sbn-btn-line" onClick={orderWhatsApp} style={{ textAlign: 'center', padding: '15px 20px', fontSize: 13, letterSpacing: '0.1em' }}>PLACE ORDER · WHATSAPP</button>
             <div style={{ textAlign: 'center', fontSize: 11, color: '#6f6858', lineHeight: 1.6 }}>WhatsApp opens with this message pre-filled. Instagram opens the DM — paste the copied message. We confirm price, size and delivery by reply.</div>
           </div>
         </div>

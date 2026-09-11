@@ -1,0 +1,39 @@
+<svg viewBox="0 0 1200 900" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#332619"/>
+      <stop offset="100%" stop-color="#181008"/>
+    </linearGradient>
+    <radialGradient id="bg" cx="50%" cy="20%" r="90%">
+      <stop offset="0%" stop-color="#241f17"/>
+      <stop offset="100%" stop-color="#0d0b08"/>
+    </radialGradient>
+    <linearGradient id="sil" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f2f0ec"/>
+      <stop offset="45%" stop-color="#b9b6ae"/>
+      <stop offset="72%" stop-color="#7d7a72"/>
+      <stop offset="100%" stop-color="#dedcd6"/>
+    </linearGradient>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
+  </defs>
+  <rect width="1200" height="900" fill="url(#bg)"/>
+  <rect y="430" width="1200" height="470" fill="url(#wood)"/>
+  <line x1="0" y1="520" x2="1200" y2="512" stroke="#000" opacity="0.25" stroke-width="3"/>
+  <line x1="0" y1="640" x2="1200" y2="648" stroke="#000" opacity="0.25" stroke-width="3"/>
+  <line x1="0" y1="780" x2="1200" y2="774" stroke="#000" opacity="0.25" stroke-width="3"/>
+  <ellipse cx="430" cy="640" rx="200" ry="26" fill="#000" opacity="0.5" filter="url(#soft)"/>
+  <path d="M 260 620 A 175 175 0 1 1 560 560" fill="none" stroke="url(#sil)" stroke-width="42" stroke-linecap="round"/>
+  <g transform="rotate(-38 850 520)">
+    <rect x="830" y="420" width="34" height="230" rx="10" fill="#54371d" stroke="#241505"/>
+    <rect x="782" y="368" width="130" height="62" rx="8" fill="url(#sil)"/>
+  </g>
+  <g fill="none" stroke="url(#sil)" stroke-width="9">
+    <circle cx="960" cy="700" r="58"/>
+    <circle cx="966" cy="704" r="44"/>
+    <circle cx="960" cy="708" r="30"/>
+  </g>
+  <circle cx="620" cy="470" r="4" fill="#d8c49a" opacity="0.8"/>
+  <circle cx="662" cy="440" r="3" fill="#d8c49a" opacity="0.6"/>
+  <circle cx="590" cy="430" r="2.5" fill="#d8c49a" opacity="0.5"/>
+  <text x="600" y="856" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="16" letter-spacing="5" fill="#5c5340">SAMPLE IMAGE</text>
+</svg>
