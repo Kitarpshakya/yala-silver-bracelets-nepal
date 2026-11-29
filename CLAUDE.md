@@ -91,7 +91,12 @@ drawer. See `priceOf` / `perGramOf` in [src/lib/pricing.ts](src/lib/pricing.ts).
 - **Catalog** — a single JSON doc `{ items, images, rev }` stored in **Vercel
   Blob** at `sbn/catalog.json` (`DOC_PATH` in [api/_lib.ts](api/_lib.ts)).
   `GET /api/items` reads it (public); `PUT /api/items` overwrites it (admin
-  only). Empty/missing catalog → client uses `DEFAULT_ITEMS`
+  only). The public GET is **CDN-cached 60s** (+5 min stale-while-revalidate)
+  because each uncached read is a metered Blob `list()` call, so storefront
+  visitors see a CMS save within about a minute. `GET /api/items?fresh=…`
+  skips every cache (`no-store`); `CatalogContext` uses it whenever an admin
+  is logged in (and re-reads on login), so the CMS never writes against a
+  cached `rev`. Errors are `no-store`. Empty/missing catalog → client uses `DEFAULT_ITEMS`
   ([src/data/defaultItems.ts](src/data/defaultItems.ts)). Because every write
   replaces the whole doc, three rails guard it:
   - A failed read is **not** an empty catalog: `readJsonStrict` throws, `GET`

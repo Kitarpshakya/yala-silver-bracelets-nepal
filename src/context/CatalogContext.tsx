@@ -53,7 +53,7 @@ const CatalogContext = createContext<CatalogValue | null>(null);
 type BuildItems = (saved: Item[]) => Item[] | null;
 
 export function CatalogProvider({ children }: { children: ReactNode }) {
-  const { adminKey } = useAuth();
+  const { adminKey, authed } = useAuth();
   const [items, setItems] = useState<Item[]>(DEFAULT_ITEMS);
   const [images, setImages] = useState<Record<string, string>>({});
   const [rate, setRate] = useState<Rate>(FALLBACK_RATE);
@@ -76,16 +76,22 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
   const statusRef = useRef<CatalogStatus>('loading');
   const revRef = useRef(0);
   const queueRef = useRef<Promise<unknown>>(Promise.resolve());
+  const loadSeqRef = useRef(0);
 
   // live silver rate
   useEffect(() => { fetchRate().then((d) => { if (d) setRate(d); }); }, []);
 
   // shared catalog (the storefront falls back to the default collection when it
-  // is empty or unreachable — but only an empty one unlocks admin writes)
+  // is empty or unreachable — but only an empty one unlocks admin writes).
+  // Visitors get the CDN-cached copy; a logged-in admin always reads fresh, and
+  // logging in re-reads (reload's identity changes with `authed`), so the rev
+  // the CMS writes against is never a cached one.
   const reload = useCallback(() => {
+    const seq = ++loadSeqRef.current;
     statusRef.current = 'loading';
     setStatus('loading');
-    fetchCatalog().then((doc) => {
+    fetchCatalog(authed).then((doc) => {
+      if (seq !== loadSeqRef.current) return; // a newer load superseded this one
       if (!doc) {
         statusRef.current = 'error';
         setStatus('error');
@@ -103,7 +109,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       statusRef.current = 'ok';
       setStatus('ok');
     });
-  }, []);
+  }, [authed]);
   useEffect(reload, [reload]);
 
   const savedById = new Map(savedItems.map((x) => [x.id, JSON.stringify(x)]));
