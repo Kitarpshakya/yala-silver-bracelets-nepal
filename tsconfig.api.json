@@ -1,0 +1,21 @@
+{
+  // Typechecks the Vercel functions in api/ (and the src/ modules they import)
+  // under Node's real ESM rules. package.json has "type": "module", so Vercel
+  // runs each function as native ESM, where a relative import WITHOUT a file
+  // extension ('./_lib') fails at startup with ERR_MODULE_NOT_FOUND — every
+  // endpoint then 500s with FUNCTION_INVOCATION_FAILED. NodeNext makes tsc
+  // reject those imports (TS2835) during `npm run build`, before they deploy.
+  // Write relative imports in api/ and the src/ files it uses as './x.js'.
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "types": ["node"],
+    "strict": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "noEmit": true
+  },
+  "include": ["api"]
+}

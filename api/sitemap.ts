@@ -1,10 +1,10 @@
 // GET /sitemap.xml (rewritten to /api/sitemap) — generated from the live
 // catalog, so a piece added in the CMS is crawlable without a redeploy.
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { readDoc } from './_lib';
-import { DEFAULT_ITEMS } from '../src/data/defaultItems';
-import type { Item } from '../src/types';
-import { esc, productPath, stripSlash } from '../src/lib/seo';
+import { readDoc } from './_lib.js';
+import { DEFAULT_ITEMS } from '../src/data/defaultItems.js';
+import type { Item } from '../src/types.js';
+import { esc, productPath, stripSlash } from '../src/lib/seo.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const host = (req.headers['x-forwarded-host'] || req.headers.host || '') as string;

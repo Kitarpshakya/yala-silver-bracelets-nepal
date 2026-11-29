@@ -9,7 +9,7 @@
 //   old cached copy of the admin), the write is refused with 409 instead of
 //   silently clobbering newer data. Docs saved before `rev` existed count as 0.
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { DOC_PATH, checkAuth, readDocStrict, writeJson } from './_lib';
+import { DOC_PATH, checkAuth, readDocStrict, writeJson } from './_lib.js';
 
 const revOf = (doc: any): number => (doc && Number.isInteger(doc.rev) ? doc.rev : 0);
 

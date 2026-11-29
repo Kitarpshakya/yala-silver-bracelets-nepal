@@ -5,6 +5,7 @@ export const DEFAULT_IMAGES: Record<string, string> = {
   'brand-logo': '/dummy/logo.svg',
   'hero-photo': '/dummy/hero.svg',
   'craft-photo': '/dummy/craft.svg',
+  'shop-photo': '/dummy/shop.svg',
   'ig-1': '/dummy/ig-1.svg',
   'ig-2': '/dummy/ig-2.svg',
   'ig-3': '/dummy/ig-3.svg',

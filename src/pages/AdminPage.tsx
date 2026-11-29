@@ -30,6 +30,7 @@ const SITE_SLOTS: { id: string; label: string; ratio: string; circle?: boolean }
   { id: 'brand-logo', label: 'LOGO', ratio: '1/1', circle: true },
   { id: 'hero-photo', label: 'HERO PHOTO', ratio: '4/3' },
   { id: 'craft-photo', label: 'CRAFT PHOTO', ratio: '4/3' },
+  { id: 'shop-photo', label: 'SHOP PHOTO', ratio: '4/3' },
 ];
 
 const LABEL: React.CSSProperties = { fontSize: 9, letterSpacing: '0.14em', color: '#6f6858', marginBottom: 4 };

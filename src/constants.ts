@@ -1,5 +1,5 @@
 // Business + brand constants. Edit these to point the site at your accounts.
-import type { Rate } from './types';
+import type { Rate } from './types.js';
 
 export const IG_HANDLE = 'silverbracelet_nepal';
 export const WA_NUMBER = '9779843822912'; // country code + number, digits only

@@ -5,7 +5,7 @@
 // writes the new token back to Blob (at a random, unlisted path — see
 // writeIgToken in ../_lib).
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { readIgToken, writeIgToken } from '../_lib';
+import { readIgToken, writeIgToken } from '../_lib.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   // When CRON_SECRET is set, Vercel Cron sends it as a Bearer token. Reject

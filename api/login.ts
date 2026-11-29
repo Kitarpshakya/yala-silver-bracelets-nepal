@@ -2,7 +2,7 @@
 // Lets the client verify the admin password without shipping it in the bundle.
 // 401 wrong password · 429 too many wrong guesses · 503 ADMIN_PASSWORD unset.
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { authorize } from './_auth';
+import { authorize } from './_auth.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') {

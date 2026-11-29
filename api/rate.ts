@@ -14,7 +14,7 @@
 // good rate (persisted in Blob, served with live: false) and only uses the
 // hardcoded seed when no rate has ever been stored.
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { RATE_PATH, readJson, writeJson } from './_lib';
+import { RATE_PATH, readJson, writeJson } from './_lib.js';
 
 const SOURCE = 'https://api.fenegosida.org/api/website/v1/Dashboard/today';
 

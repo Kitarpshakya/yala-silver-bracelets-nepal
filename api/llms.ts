@@ -5,13 +5,13 @@
 // This is the same information the storefront shows, in the form an LLM can use
 // without executing JavaScript. See https://llmstxt.org.
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { RATE_PATH, readDoc, readJson } from './_lib';
-import { DEFAULT_ITEMS } from '../src/data/defaultItems';
-import { FALLBACK_RATE, IG_HANDLE, IG_URL, WA_URL } from '../src/constants';
-import type { Item, Rate } from '../src/types';
-import { priceOf } from '../src/lib/pricing';
-import { fmt } from '../src/lib/format';
-import { FAQS, PHONE, SITE_DESC, SITE_NAME, productPath, stripSlash } from '../src/lib/seo';
+import { RATE_PATH, readDoc, readJson } from './_lib.js';
+import { DEFAULT_ITEMS } from '../src/data/defaultItems.js';
+import { FALLBACK_RATE, IG_HANDLE, IG_URL, WA_URL } from '../src/constants.js';
+import type { Item, Rate } from '../src/types.js';
+import { priceOf } from '../src/lib/pricing.js';
+import { fmt } from '../src/lib/format.js';
+import { FAQS, PHONE, SITE_DESC, SITE_NAME, productPath, stripSlash } from '../src/lib/seo.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const host = (req.headers['x-forwarded-host'] || req.headers.host || '') as string;

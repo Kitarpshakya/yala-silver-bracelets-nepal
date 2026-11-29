@@ -1,8 +1,8 @@
 // Shared helpers for the serverless API.
 import { del, list, put } from '@vercel/blob';
 import type { VercelRequest } from '@vercel/node';
-import { authorize } from './_auth';
-import type { AuthResult } from './_auth';
+import { authorize } from './_auth.js';
+import type { AuthResult } from './_auth.js';
 
 export const DOC_PATH = 'sbn/catalog.json';
 export const RATE_PATH = 'sbn/rate.json';
@@ -49,6 +49,9 @@ export async function writeJson(path: string, data: unknown): Promise<void> {
     access: 'public',
     contentType: 'application/json',
     addRandomSuffix: false,
+    // @vercel/blob 0.x always overwrites and doesn't know this option; >= 1.0
+    // refuses to overwrite without it. Remove this directive after upgrading.
+    // @ts-expect-error -- option added in @vercel/blob 1.0
     allowOverwrite: true,
   });
 }

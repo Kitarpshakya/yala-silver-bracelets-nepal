@@ -4,7 +4,7 @@
 // Creator account). Returns { posts: [...] }; on any failure returns
 // { posts: [] } so the client can fall back to the manual ig-* image slots.
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { readIgToken } from './_lib';
+import { readIgToken } from './_lib.js';
 
 const LIMIT = 6;
 
