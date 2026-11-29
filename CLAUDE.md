@@ -72,29 +72,47 @@ perGram    = rate.tenGram / 10
 `jyala` is the making/labor charge (NPR). Items store `weight`, `purity`,
 `jyala`, `sizes`, `desc` — **not** a price. Customers only ever see the computed
 final price; the breakdown (metal cost + jyala) is visible only in the admin
-drawer. See `priceOf` / `perGram` in [src/App.tsx](src/App.tsx).
+drawer. See `priceOf` / `perGramOf` in [src/lib/pricing.ts](src/lib/pricing.ts).
 
 ### Data flow & sources of truth
 
-- **Silver rate** — `GET /api/rate` scrapes fenegosida.org server-side (regex
-  over stripped HTML), CDN-cached 1h. Each successful scrape is persisted to Blob
-  at `RATE_PATH` (`sbn/rate.json`); on a failed scrape the endpoint falls back to
-  that **last-known rate** (yesterday's price, `live: false`) and only uses the
-  hardcoded `SEED` when nothing has ever been stored. The client also has its own
-  `FALLBACK_RATE` for when `/api/rate` itself is unreachable (e.g. `npm run dev`).
-- **Catalog** — a single JSON doc `{ items, images }` stored in **Vercel Blob**
-  at `sbn/catalog.json` (`DOC_PATH` in [api/_lib.ts](api/_lib.ts)).
+- **Silver rate** — `GET /api/rate` reads FENEGOSIDA's JSON API
+  (`https://api.fenegosida.org/api/website/v1/Dashboard/today`, the endpoint
+  fenegosida.org's own rate board uses; the site is a client-rendered app, so
+  scraping its HTML no longer works). `parseRate` picks the असली चाँदी (silver)
+  rows for 10 g and 1 tola and rejects the pair unless tola ≈ 1.166 × 10 g.
+  CDN-cached 1h. Each good fetch is persisted to Blob at `RATE_PATH`
+  (`sbn/rate.json`); on failure the endpoint falls back to that **last-known
+  rate** (`live: false`, 5-min cache) and only uses the hardcoded `SEED` when
+  nothing has ever been stored. The client also has its own `FALLBACK_RATE` for
+  when `/api/rate` itself is unreachable (e.g. `npm run dev`). Keep `SEED` and
+  `FALLBACK_RATE` roughly current.
+- **Catalog** — a single JSON doc `{ items, images, rev }` stored in **Vercel
+  Blob** at `sbn/catalog.json` (`DOC_PATH` in [api/_lib.ts](api/_lib.ts)).
   `GET /api/items` reads it (public); `PUT /api/items` overwrites it (admin
   only). Empty/missing catalog → client uses `DEFAULT_ITEMS`
-  ([src/data/defaultItems.ts](src/data/defaultItems.ts)).
+  ([src/data/defaultItems.ts](src/data/defaultItems.ts)). Because every write
+  replaces the whole doc, three rails guard it:
+  - A failed read is **not** an empty catalog: `readJsonStrict` throws, `GET`
+    answers 503, and `CatalogContext` sets `status: 'error'`, which hides the
+    CMS editor and blocks every write (storefront still shows the defaults).
+  - `rev` is an optimistic-concurrency counter: `PUT` must send the rev it was
+    based on, else 409 → `saveState: 'conflict'` (another tab/device saved).
+  - Client saves run one at a time through a queue in `CatalogContext.persist`,
+    each built from the snapshot when its turn comes.
 - **Images** — `images` is a flat `Record<slotId, blobUrl>` inside the same
   catalog doc. `ImageSlot` downscales the picked file client-side (longest side
   capped at `MAX_DIM` = 1600px, re-encoded to JPEG/PNG via canvas) before upload
   — raw phone photos and scans otherwise exceed Vercel's request-body limit and
   the upload 500s (there is no `bodyParser` size config on a standalone
   `@vercel/node` function). `POST /api/upload` stores the base64 dataURL to Blob
-  at `sbn/images/<slotId>.<ext>` (`allowOverwrite: true`) and returns the public
-  URL; the client then folds that URL into `images` and PUTs the whole catalog.
+  at a **new URL every time** (`sbn/images/<slotId>/<timestamp>-<random>.<ext>`
+  — Blob URLs are cached long-term, so overwriting a fixed path would keep
+  showing visitors the old photo) and returns it; the client then folds that URL
+  into `images` and PUTs the whole catalog. The upload also deletes that slot's
+  older files once the saved catalog no longer references them and they're over
+  an hour old (`deleteStaleSlotImages` — slot-scoped on purpose). Accepts
+  JPEG/PNG/WebP/GIF only; `slotId` must be `[a-z0-9-]`.
   Slot IDs are hardcoded strings (`brand-logo`, `hero-photo`, `craft-photo`,
   `photo-<itemId>`, `modal-photo-<itemId>`, `ig-1`..`ig-6`) — see the
   `<ImageSlot>` usages, all now in `AdminPage`.
@@ -109,14 +127,17 @@ drawer. See `priceOf` / `perGram` in [src/App.tsx](src/App.tsx).
   image slots** managed in the CMS — so the strip always shows something.
   Long-lived tokens are auto-refreshed by a daily Vercel Cron
   (`GET /api/cron/refresh-instagram`, scheduled in [vercel.json](vercel.json)):
-  it reads the current token (Blob `IG_TOKEN_PATH` = `sbn/ig-token.json`, or the
-  `INSTAGRAM_TOKEN` env seed on first run), calls the Graph API refresh endpoint,
-  and writes the new token back to Blob. `/api/instagram` prefers the Blob token
-  over the env seed. Guard the cron with `CRON_SECRET` (checked as a Bearer
+  it reads the current token (`readIgToken`, or the `INSTAGRAM_TOKEN` env seed on
+  first run), calls the Graph API refresh endpoint, and stores the new token with
+  `writeIgToken`. Blob 0.x only has public blobs, so the token is written to a
+  **random, unlisted path** (`sbn/private/ig-token-<random>.json`, discoverable
+  only via `list()` with the RW token) and older copies — including the legacy
+  fixed `sbn/ig-token.json` — are deleted. Never store secrets at a fixed Blob
+  path. `/api/instagram` prefers the Blob token over the env seed. Guard the cron with `CRON_SECRET` (checked as a Bearer
   header) if set.
 
-Any admin write persists the **entire** `{ items, images }` doc via `persistDoc`
-— there are no partial/patch updates.
+Any admin write persists the **entire** `{ items, images, rev }` doc via
+`persist` — there are no partial/patch updates.
 
 ### SEO & AEO
 
@@ -161,12 +182,18 @@ Profile, the OG cover image, the facts nobody has confirmed yet).
 
 ### Auth
 
-Password-only, server-checked, never in the bundle. `ADMIN_PASSWORD` env var
-(defaults to `silver123`). `POST /api/login` validates it; on success
-`AuthContext` stores the password in `sessionStorage` (`sbn-admin-key`) and
-sends it as the `x-admin-key` header on every write. Both `/api/items` (PUT) and
-`/api/upload` re-check it via `checkAuth` ([api/_lib.ts](api/_lib.ts)). The
-password IS the API key — there is no token/session on the server side.
+Password-only, server-checked, never in the bundle. `ADMIN_PASSWORD` env var —
+**required; there is no default**: when unset, login and every write fail closed
+with 503 (set it in `.env.local` for `vercel dev` too). `POST /api/login`
+validates it; on success `AuthContext` stores the password in `sessionStorage`
+(`sbn-admin-key`) and sends it as the `x-admin-key` header on every write. Both
+`/api/items` (PUT) and `/api/upload` re-check it via `checkAuth`
+([api/_lib.ts](api/_lib.ts)). All checks go through `authorize`
+([api/_auth.ts](api/_auth.ts)): constant-time compare, and 10 wrong guesses per
+IP lock that IP out for 15 min (429). The lockout is in-memory per function
+instance — a speed bump, not a guarantee; a Vercel Firewall rate-limit rule on
+`/api/login` is the real fix. The password IS the API key — there is no
+token/session on the server side.
 
 ### Routing (react-router-dom, path-based)
 
@@ -206,7 +233,7 @@ WhatsApp opens `wa.me/<number>` with the text pre-filled.
 - `SITE_URL` (env var) — the public origin used for canonical/OG URLs and the
   sitemap line in `robots.txt`. Only needed once a custom domain is in play;
   otherwise Vercel's `VERCEL_PROJECT_PRODUCTION_URL` is used automatically.
-- Env vars (Vercel → Settings): `ADMIN_PASSWORD` (change the default!),
+- Env vars (Vercel → Settings): `ADMIN_PASSWORD` (required — no default),
   `BLOB_READ_WRITE_TOKEN` (auto-added when you create the Blob store), and
   `INSTAGRAM_TOKEN` (optional — a long-lived Instagram Graph API token seed;
   without it the Instagram strip uses the manual `ig-*` slots). The token is

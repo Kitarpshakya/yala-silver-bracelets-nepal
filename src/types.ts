@@ -18,9 +18,14 @@ export interface Rate {
 export interface CatalogDoc {
   items: Item[] | null;
   images: Record<string, string>;
+  /** Optimistic-concurrency revision; a save must send the rev it was based on. */
+  rev: number;
 }
 
-export type SaveState = 'idle' | 'saving' | 'saved' | 'error';
+export type SaveState = 'idle' | 'saving' | 'saved' | 'error' | 'conflict';
+
+/** 'error' = the catalog couldn't be read, so admin writes are blocked. */
+export type CatalogStatus = 'loading' | 'ok' | 'error';
 
 export interface InstagramPost {
   id: string;

@@ -4,7 +4,7 @@
 // Creator account). Returns { posts: [...] }; on any failure returns
 // { posts: [] } so the client can fall back to the manual ig-* image slots.
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { IG_TOKEN_PATH, readJson } from './_lib';
+import { readIgToken } from './_lib';
 
 const LIMIT = 6;
 
@@ -13,7 +13,7 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
   res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate=600');
 
   // Prefer the auto-refreshed token in Blob; fall back to the env seed.
-  const stored = await readJson(IG_TOKEN_PATH);
+  const stored = await readIgToken();
   const token = stored?.token || process.env.INSTAGRAM_TOKEN;
   if (!token) {
     res.status(200).json({ posts: [] });

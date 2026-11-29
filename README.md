@@ -21,7 +21,7 @@ Edit the constants in `src/constants.ts`:
 
 ### Environment variables (Vercel → Project → Settings)
 
-- `ADMIN_PASSWORD` — admin password for `/admin` and write APIs. Defaults to `silver123` — **change it**
+- `ADMIN_PASSWORD` — admin password for `/admin` and write APIs. **Required** — there is no default; without it admin login is disabled
 - `BLOB_READ_WRITE_TOKEN` — added automatically when you create a Blob store: Project → Storage → Create → Blob
 
 The password is checked server-side (`/api/login`, and on every write via the

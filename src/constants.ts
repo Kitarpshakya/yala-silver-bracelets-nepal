@@ -8,4 +8,5 @@ export const IG_URL = `https://www.instagram.com/${IG_HANDLE}/`;
 export const WA_URL = `https://wa.me/${WA_NUMBER}`;
 
 // Used until /api/rate returns the live FENEGOSIDA rate (and if it fails).
-export const FALLBACK_RATE: Rate = { tola: 4510, tenGram: 3866.5, live: false };
+// FENEGOSIDA, 27 Nov 2026 — keep in sync with SEED in api/rate.ts.
+export const FALLBACK_RATE: Rate = { tola: 3195, tenGram: 2739.5, live: false };
