@@ -4,11 +4,12 @@
 import { createContext, useContext, useState } from 'react';
 import type { ReactNode } from 'react';
 import { login as loginApi } from '../lib/api';
+import type { LoginResult } from '../lib/api';
 
 interface AuthValue {
   authed: boolean;
   adminKey: () => string;
-  login: (password: string) => Promise<boolean>;
+  login: (password: string) => Promise<LoginResult>;
   logout: () => void;
 }
 
@@ -24,15 +25,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const adminKey = () => readSession('sbn-admin-key');
 
   async function login(password: string) {
-    const ok = await loginApi(password);
-    if (ok) {
+    const result = await loginApi(password);
+    if (result.ok) {
       try {
         sessionStorage.setItem('sbn-admin-auth', '1');
         sessionStorage.setItem('sbn-admin-key', password);
       } catch (e) {}
       setAuthed(true);
     }
-    return ok;
+    return result;
   }
 
   function logout() {

@@ -123,7 +123,7 @@ const ItemCard = memo(function ItemCard({ item: it, dirty, cardSrc, modalSrc, pe
 
 export default function AdminPage() {
   useNoIndex('Admin — Yala Silver Bracelet Nepal');
-  const { items, images, rate, saveState, dirtyIds, addItem, updateItem, deleteItem, saveItem, saveAll, revertItem, uploadImage } = useCatalog();
+  const { items, images, rate, status, saveState, dirtyIds, reload, addItem, updateItem, deleteItem, saveItem, saveAll, revertItem, uploadImage } = useCatalog();
   const { logout } = useAuth();
   const navigate = useNavigate();
   const perGram = perGramOf(rate);
@@ -157,6 +157,11 @@ export default function AdminPage() {
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirtyIds.length]);
 
+  function handleReload() {
+    if (dirtyIds.length && !window.confirm('Reloading discards your unsaved changes. Continue?')) return;
+    reload();
+  }
+
   function handleLogout() {
     if (dirtyIds.length && !window.confirm('You have unsaved changes. Log out anyway?')) return;
     logout();
@@ -176,10 +181,13 @@ export default function AdminPage() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
           {saveState !== 'idle' && (
             <span style={{ fontSize: 11, letterSpacing: '0.08em', color: saveState === 'error' ? '#d88a6a' : '#a89e8c' }}>
-              {saveState === 'saving' ? 'Saving…' : saveState === 'saved' ? 'Saved ✓' : 'Save failed — retry'}
+              {saveState === 'saving' ? 'Saving…' : saveState === 'saved' ? 'Saved ✓' : saveState === 'conflict' ? 'Changed elsewhere — reload' : 'Save failed — retry'}
             </span>
           )}
-          {dirtyIds.length > 0 && (
+          {saveState === 'conflict' && (
+            <button type="button" className="sbn-btn-line" onClick={handleReload} style={{ cursor: 'pointer', fontSize: 11, letterSpacing: '0.12em', padding: '9px 16px', fontFamily: 'inherit', background: 'transparent' }}>RELOAD</button>
+          )}
+          {status === 'ok' && dirtyIds.length > 0 && (
             <button className="sbn-btn-gold" onClick={saveAll} style={{ border: 'none', cursor: 'pointer', fontSize: 11, letterSpacing: '0.12em', padding: '10px 18px', fontFamily: 'inherit' }}>
               SAVE ALL ({dirtyIds.length})
             </button>
@@ -189,6 +197,26 @@ export default function AdminPage() {
         </div>
       </div>
 
+      {/* Until the saved catalog has been read, the editor stays hidden: saving
+          over a catalog we failed to read would replace the real one. */}
+      {status !== 'ok' && (
+        <div role={status === 'error' ? 'alert' : 'status'} style={{ maxWidth: 1100, margin: '40px auto 0', padding: '0 clamp(20px,4vw,48px)' }}>
+          <div style={{ border: '1px solid ' + (status === 'error' ? '#5a3a2a' : '#26221c'), background: '#0f0e0c', padding: '18px 20px', fontSize: 13, lineHeight: 1.7, color: '#a89e8c', display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+            {status === 'loading' ? (
+              <span>Loading the catalog…</span>
+            ) : (
+              <>
+                <span style={{ flex: 1, minWidth: 240 }}>
+                  <span style={{ color: '#d88a6a' }}>Couldn't load the saved catalog.</span> Editing is switched off so the live collection can't be overwritten by mistake. Check your connection and retry. (Running <span style={{ color: '#d8c49a' }}>npm run dev</span>? The API only runs under <span style={{ color: '#d8c49a' }}>vercel dev</span>.)
+                </span>
+                <button type="button" className="sbn-btn-gold" onClick={reload} style={{ border: 'none', cursor: 'pointer', fontSize: 11, letterSpacing: '0.12em', padding: '10px 18px', fontFamily: 'inherit' }}>RETRY</button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      {status === 'ok' && <>
       {/* how-it-works strip */}
       <div style={{ padding: '12px clamp(20px,4vw,48px)', borderBottom: '1px solid #26221c', fontSize: 12, color: '#6f6858', lineHeight: 1.7 }}>
         Final price = weight × rate + jyala; customers only see the final price. Text and number edits are drafts — press <span style={{ color: '#d8c49a' }}>SAVE</span> on the card (or SAVE ALL above) to publish them. Image uploads and deletes apply immediately.
@@ -296,6 +324,7 @@ export default function AdminPage() {
           <div style={{ fontSize: 12, color: '#6f6858', padding: '20px 0' }}>No items match "{query}".</div>
         )}
       </Section>
+      </>}
     </div>
   );
 }

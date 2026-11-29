@@ -1,6 +1,6 @@
 // Thin client for the Vercel serverless API (see /api/*). All network access
 // lives here so components and context never call fetch() directly.
-import type { CatalogDoc, InstagramPost, Rate } from '../types';
+import type { CatalogDoc, InstagramPost, Item, Rate } from '../types';
 
 // GET /api/instagram → the account's latest posts, or [] when the feed isn't
 // configured / reachable (caller falls back to the manual ig-* image slots).
@@ -26,27 +26,43 @@ export async function fetchRate(): Promise<Rate | null> {
   return null;
 }
 
-// GET /api/items → shared catalog doc, or null on failure.
+// GET /api/items → shared catalog doc, or null when it couldn't be read.
+// "Couldn't read" (network error, 5xx, non-JSON) is NOT the same as "no catalog
+// saved yet" ({ items: null }) — the caller must not let an admin write on top
+// of a failed read, or the real catalog would be overwritten.
 export async function fetchCatalog(): Promise<CatalogDoc | null> {
   try {
     const r = await fetch('/api/items');
-    return (await r.json()) as CatalogDoc;
+    if (!r.ok) return null;
+    const d = await r.json();
+    if (!d || typeof d !== 'object' || !Number.isInteger(d.rev)) return null;
+    return {
+      items: Array.isArray(d.items) ? (d.items as Item[]) : null,
+      images: d.images && typeof d.images === 'object' ? d.images : {},
+      rev: d.rev,
+    };
   } catch (e) {
     return null;
   }
 }
 
-// PUT /api/items → persist the whole { items, images } doc. Requires admin key.
-export async function saveCatalog(doc: CatalogDoc, adminKey: string): Promise<boolean> {
+export type SaveResult = { ok: true; rev: number } | { ok: false; conflict: boolean };
+
+// PUT /api/items → persist the whole { items, images, rev } doc. Requires admin
+// key. `conflict` means the stored catalog moved on since `rev` (409).
+export async function saveCatalog(doc: CatalogDoc, adminKey: string): Promise<SaveResult> {
   try {
     const r = await fetch('/api/items', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', 'x-admin-key': adminKey },
       body: JSON.stringify(doc),
     });
-    return r.ok;
+    if (r.status === 409) return { ok: false, conflict: true };
+    const d = await r.json().catch(() => null);
+    if (r.ok && Number.isInteger(d?.rev)) return { ok: true, rev: d.rev };
+    return { ok: false, conflict: false };
   } catch (e) {
-    return false;
+    return { ok: false, conflict: false };
   }
 }
 
@@ -65,17 +81,21 @@ export async function uploadImage(slotId: string, dataUrl: string, adminKey: str
   return url as string;
 }
 
+export type LoginResult = { ok: true } | { ok: false; reason: 'wrong' | 'locked' | 'unconfigured' | 'network' };
+
 // POST /api/login → verify the admin password server-side.
-export async function login(password: string): Promise<boolean> {
+export async function login(password: string): Promise<LoginResult> {
   try {
     const r = await fetch('/api/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ password }),
     });
-    const { ok } = await r.json();
-    return !!ok;
+    if (r.status === 429) return { ok: false, reason: 'locked' };
+    if (r.status === 503) return { ok: false, reason: 'unconfigured' };
+    const d = await r.json();
+    return d?.ok === true ? { ok: true } : { ok: false, reason: 'wrong' };
   } catch (e) {
-    return false;
+    return { ok: false, reason: 'network' };
   }
 }

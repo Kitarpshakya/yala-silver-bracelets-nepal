@@ -30,7 +30,8 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
     const buf = Buffer.from(await upstream.arrayBuffer());
     res.setHeader('Content-Type', upstream.headers.get('content-type') || 'image/jpeg');
     res.setHeader('Content-Length', String(buf.length));
-    res.setHeader('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=604800');
+    // An hour, so a newly uploaded hero photo shows up in link previews the same day.
+    res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
     res.status(200).send(buf);
   } catch {
     res.setHeader('Cache-Control', 'public, s-maxage=60');
