@@ -7,7 +7,7 @@
 // public/og-cover.jpg into the repo overrides this automatically — static files
 // are served before rewrites.
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { readDoc } from './_lib';
+import { readDoc } from './_lib.js';
 
 export default async function handler(_req: VercelRequest, res: VercelResponse) {
   const doc = await readDoc();

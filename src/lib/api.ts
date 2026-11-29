@@ -30,9 +30,11 @@ export async function fetchRate(): Promise<Rate | null> {
 // "Couldn't read" (network error, 5xx, non-JSON) is NOT the same as "no catalog
 // saved yet" ({ items: null }) — the caller must not let an admin write on top
 // of a failed read, or the real catalog would be overwritten.
-export async function fetchCatalog(): Promise<CatalogDoc | null> {
+// `fresh` bypasses the CDN cache (up to ~1 min old otherwise). Anything that may
+// write afterwards (the admin) must read fresh, or its `rev` can be stale.
+export async function fetchCatalog(fresh = false): Promise<CatalogDoc | null> {
   try {
-    const r = await fetch('/api/items');
+    const r = await fetch(fresh ? `/api/items?fresh=${Date.now()}` : '/api/items', fresh ? { cache: 'no-store' } : undefined);
     if (!r.ok) return null;
     const d = await r.json();
     if (!d || typeof d !== 'object' || !Number.isInteger(d.rev)) return null;

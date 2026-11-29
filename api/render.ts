@@ -12,11 +12,11 @@
 //
 // The home page needs none of this: its metadata is static in index.html.
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { RATE_PATH, readDoc, readJson } from './_lib';
-import { DEFAULT_ITEMS } from '../src/data/defaultItems';
-import { FALLBACK_RATE } from '../src/constants';
-import type { Item, Rate } from '../src/types';
-import { priceOf } from '../src/lib/pricing';
+import { RATE_PATH, readDoc, readJson } from './_lib.js';
+import { DEFAULT_ITEMS } from '../src/data/defaultItems.js';
+import { FALLBACK_RATE } from '../src/constants.js';
+import type { Item, Rate } from '../src/types.js';
+import { priceOf } from '../src/lib/pricing.js';
 import {
   SITE_DESC,
   SITE_NAME,
@@ -29,7 +29,7 @@ import {
   productPath,
   productTitle,
   stripSlash,
-} from '../src/lib/seo';
+} from '../src/lib/seo.js';
 
 const START = '<!-- seo:start -->';
 const END = '<!-- seo:end -->';

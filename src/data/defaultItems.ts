@@ -1,6 +1,6 @@
 // Default collection, used until the admin CMS (#/admin) saves a catalog to Vercel Blob.
 // Final price = weight (g) × today's per-gram rate + jyala (making charge).
-import type { Item } from '../types';
+import type { Item } from '../types.js';
 
 export const DEFAULT_ITEMS: Item[] = [
   { id: 'classic-rope', name: 'Classic Rope Bracelet', jyala: 2400, purity: 92.5, weight: 18, sizes: ['S', 'M', 'L', 'XL'], desc: 'Our signature twisted-rope weave, drawn from solid sterling wire and hand-polished to a soft lustre. Everyday weight, secure hook clasp.' },

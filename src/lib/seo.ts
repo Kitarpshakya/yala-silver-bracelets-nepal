@@ -1,10 +1,10 @@
 // Single source of truth for SEO / AEO metadata: titles, descriptions, and the
 // schema.org JSON-LD graphs. Deliberately framework-free and browser-free so the
 // serverless functions in /api (render, sitemap, llms) can import it too.
-import type { Item, Rate } from '../types';
-import { IG_HANDLE, IG_URL, WA_NUMBER, WA_URL } from '../constants';
-import { priceOf } from './pricing';
-import { fmt } from './format';
+import type { Item, Rate } from '../types.js';
+import { IG_HANDLE, IG_URL, WA_NUMBER, WA_URL } from '../constants.js';
+import { priceOf } from './pricing.js';
+import { fmt } from './format.js';
 
 export const SITE_NAME = 'Yala Silver Bracelet Nepal';
 export const SITE_TITLE = 'Yala Silver Bracelet Nepal — Handcrafted 92.5% Sterling Silver Bracelets';

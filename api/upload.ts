@@ -7,7 +7,7 @@
 // are cleaned up once the saved catalog has moved on from them.
 import { put } from '@vercel/blob';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { IMAGES_PREFIX, checkAuth, deleteStaleSlotImages } from './_lib';
+import { IMAGES_PREFIX, checkAuth, deleteStaleSlotImages } from './_lib.js';
 
 const SLOT_ID = /^[a-z0-9][a-z0-9-]{0,99}$/i;
 const TYPES: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };

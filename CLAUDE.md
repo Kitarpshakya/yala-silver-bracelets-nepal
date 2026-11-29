@@ -7,15 +7,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ```bash
 npm install
 npm run dev       # Vite dev server — but /api/* functions DO NOT run here
-npm run build     # tsc --noEmit (typecheck) then vite build
+npm run build     # typecheck src (tsc --noEmit) + api (tsconfig.api.json), then vite build
 npm run preview   # serve the production build
 
 vercel dev        # run the site AND the serverless /api/* functions locally
 ```
 
 There is no test suite and no linter configured. `npm run build` is the only
-gate — it typechecks (`tsc --noEmit`, `strict: true`) before bundling, so run it
-to validate a change.
+gate — it typechecks `src/` (`tsc --noEmit`, `strict: true`) and `api/`
+(`tsc -p tsconfig.api.json`, Node ESM rules — see the `.js` import convention
+below) before bundling, so run it to validate a change.
 
 Important: plain `npm run dev` cannot serve `/api/rate`, `/api/items`,
 `/api/login`, `/api/upload`, or `/api/instagram` — those `fetch()` calls fail and
@@ -90,7 +91,12 @@ drawer. See `priceOf` / `perGramOf` in [src/lib/pricing.ts](src/lib/pricing.ts).
 - **Catalog** — a single JSON doc `{ items, images, rev }` stored in **Vercel
   Blob** at `sbn/catalog.json` (`DOC_PATH` in [api/_lib.ts](api/_lib.ts)).
   `GET /api/items` reads it (public); `PUT /api/items` overwrites it (admin
-  only). Empty/missing catalog → client uses `DEFAULT_ITEMS`
+  only). The public GET is **CDN-cached 60s** (+5 min stale-while-revalidate)
+  because each uncached read is a metered Blob `list()` call, so storefront
+  visitors see a CMS save within about a minute. `GET /api/items?fresh=…`
+  skips every cache (`no-store`); `CatalogContext` uses it whenever an admin
+  is logged in (and re-reads on login), so the CMS never writes against a
+  cached `rev`. Errors are `no-store`. Empty/missing catalog → client uses `DEFAULT_ITEMS`
   ([src/data/defaultItems.ts](src/data/defaultItems.ts)). Because every write
   replaces the whole doc, three rails guard it:
   - A failed read is **not** an empty catalog: `readJsonStrict` throws, `GET`
@@ -114,6 +120,7 @@ drawer. See `priceOf` / `perGramOf` in [src/lib/pricing.ts](src/lib/pricing.ts).
   an hour old (`deleteStaleSlotImages` — slot-scoped on purpose). Accepts
   JPEG/PNG/WebP/GIF only; `slotId` must be `[a-z0-9-]`.
   Slot IDs are hardcoded strings (`brand-logo`, `hero-photo`, `craft-photo`,
+  `shop-photo`,
   `photo-<itemId>`, `modal-photo-<itemId>`, `ig-1`..`ig-6`) — see the
   `<ImageSlot>` usages, all now in `AdminPage`.
 
@@ -215,7 +222,7 @@ read-only. Storefront `ImageSlot`s render without the `editable`/`onUpload`
 props, so nothing on the public site (or the `/product/:id` modal) opens an
 upload dialog, even when an admin is logged in. Every image slot is instead
 managed from `AdminPage`: a "Site images" section covers `brand-logo`,
-`hero-photo`, `craft-photo`, and `ig-1`..`ig-6`; each item card has a CARD PHOTO
+`hero-photo`, `craft-photo`, `shop-photo`, and `ig-1`..`ig-6`; each item card has a CARD PHOTO
 (`photo-<id>`) and a MODAL PHOTO (`modal-photo-<id>`) slot.
 
 ### Ordering (no cart/checkout)
@@ -229,7 +236,8 @@ WhatsApp opens `wa.me/<number>` with the text pre-filled.
 
 - Business constants live in [src/constants.ts](src/constants.ts): `IG_HANDLE`,
   `WA_NUMBER` (country code + number, digits only). The Google Maps embed URL is
-  inline in [src/components/VisitShop.tsx](src/components/VisitShop.tsx).
+  `MAP_SRC` in [src/components/VisitShop.tsx](src/components/VisitShop.tsx), shown as an
+  inset over the `shop-photo` slot that expands to the full panel on click.
 - `SITE_URL` (env var) — the public origin used for canonical/OG URLs and the
   sitemap line in `robots.txt`. Only needed once a custom domain is in play;
   otherwise Vercel's `VERCEL_PROJECT_PRODUCTION_URL` is used automatically.
@@ -242,6 +250,16 @@ WhatsApp opens `wa.me/<number>` with the text pre-filled.
   once. Optionally set `CRON_SECRET` to lock down the cron endpoint.
 
 ## Conventions
+
+- **Relative imports in `api/` — and in every `src/` file `api/` imports
+  (`lib/seo`, `lib/pricing`, `lib/format`, `constants`, `data/defaultItems`,
+  `types`) — must end in `.js`** (`import { readDoc } from './_lib.js'`).
+  `package.json` is `"type": "module"`, so Vercel runs each function as native
+  ESM, where an extensionless relative import fails at startup and EVERY
+  endpoint 500s with `FUNCTION_INVOCATION_FAILED` (this took the sitemap,
+  product pages and `/api/rate` down in production). `tsconfig.api.json`
+  (NodeNext) enforces it as part of `npm run build`; Vite resolves `.js` to the
+  `.ts` file, so the frontend is unaffected.
 
 - **Inline styles everywhere.** New UI follows the existing pattern; only
   `:hover`/`:focus` states go in [src/index.css](src/index.css) as `sbn-*`

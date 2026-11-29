@@ -11,7 +11,7 @@ import react from '@vitejs/plugin-react';
 const SITE_URL = (
   process.env.SITE_URL ||
   (process.env.VERCEL_PROJECT_PRODUCTION_URL && 'https://' + process.env.VERCEL_PROJECT_PRODUCTION_URL) ||
-  'https://yala-silver-braceles-nepal.vercel.app'
+  'https://yala-silver-bracelets-nepal.vercel.app'
 ).replace(/\/+$/, '');
 
 // robots.txt is emitted (not kept in /public) so its Sitemap URL tracks the

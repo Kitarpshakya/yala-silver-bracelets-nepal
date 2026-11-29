@@ -9,7 +9,7 @@ Vite + React + TypeScript, ready to deploy on Vercel.
 - **Item detail modal** — purity / weight / computed price, size picker, quantity
 - **Order by message** — buttons open Instagram DM (order text copied to clipboard) or WhatsApp (text pre-filled), including a deep link to the item (`#item-<id>`)
 - **Live silver rate** — `/api/rate` (Vercel serverless fn) scrapes fenegosida.org server-side; falls back to the last-known rate on failure. Cached 1h
-- **Shared CMS** — visit `/admin`, log in, edit title / weight / purity / jyala / sizes / description per item, add or delete items. Final price = weight × today's per-gram rate + jyala; customers only ever see the final price. The catalog is stored in **Vercel Blob** (`/api/items`), so edits are visible to all visitors
+- **Shared CMS** — visit `/admin`, log in, edit title / weight / purity / jyala / sizes / description per item, add or delete items. Final price = weight × today's per-gram rate + jyala; customers only ever see the final price. The catalog is stored in **Vercel Blob** (`/api/items`), so edits are visible to all visitors (within about a minute — the public read is CDN-cached)
 - **Images** — manage each item's photo right in the `/admin` CMS, or (while logged in as admin) drag-and-drop (or click) any placeholder on the storefront; images upload to Vercel Blob via `/api/upload` and are served to everyone
 
 ## Configure
